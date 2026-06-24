@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universelles Abrechnungstool mit Dateispeicherung</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 10px; background-color: #f0f4f8; color: #333; }
+        .container { max-width: 700px; margin: 0 auto; background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); box-sizing: border-box; }
+        h1 { text-align: center; color: #1e3a8a; border-bottom: 3px solid #3b82f6; padding-bottom: 8px; margin-top: 0; margin-bottom: 20px; font-size: 1.5em; }
+        h2 { color: #1e3a8a; margin-top: 20px; margin-bottom: 10px; border-left: 5px solid #3b82f6; padding-left: 12px; font-size: 1.2em; }
+        
+        /* Flexibles Layout für Kopfdaten */
+        .header-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .header-item { display: flex; flex-direction: column; gap: 5px; }
+        .header-item label { font-weight: bold; font-size: 0.9em; }
+
+        table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+        th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 0.95em; }
+        th { background-color: #f8fafc; font-weight: bold; color: #475569; }
+        .num-col { text-align: right; width: 120px; }
+        
+        input { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1em; width: 100%; box-sizing: border-box; }
+        input[type="number"] { text-align: right; }
+        input:focus { border-color: #3b82f6; outline: none; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
+        
+        /* Auswahlpfeile bei Nummernfeldern entfernen */
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] { -moz-appearance: textfield; }
+
+        .wechselgeld-box { background-color: #fef08a; border-radius: 8px; margin-bottom: 15px; padding: 12px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; }
+        .wechselgeld-input-wrap { display: flex; align-items: center; gap: 5px; max-width: 140px; }
+
+        .summe-zeile { font-weight: bold; background-color: #f8fafc; color: #1e3a8a; }
+        .result-box { background: #eff6ff; padding: 15px; margin-top: 20px; border-radius: 8px; border-left: 6px solid #3b82f6; }
+        .result-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 1em; }
+        .profit-row { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 2px dashed #bfdbfe; font-size: 1.3em; font-weight: bold; color: #16a34a; }
+        .split-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 10px; border-top: 1px solid #bfdbfe; font-size: 1.1em; font-weight: bold; color: #1e3a8a; }
+        .split-wrap { display: flex; align-items: center; gap: 5px; }
+        #anzahl-personen { width: 50px; text-align: center; padding: 4px; }
+
+        .btn-block { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+        .btn-row { display: flex; gap: 10px; }
+        .btn { flex: 1; padding: 12px 10px; border: none; border-radius: 6px; cursor: pointer; font-size: 0.95em; font-weight: bold; transition: background 0.2s; text-align: center; }
+        .btn-print { background: #3b82f6; color: white; }
+        .btn-print:hover { background: #2563eb; }
+        .btn-save { background: #16a34a; color: white; }
+        .btn-save:hover { background: #15803d; }
+        .btn-file { background: #64748b; color: white; position: relative; }
+        .btn-file:hover { background: #475569; }
+        .btn-file input[type="file"] { position: absolute; left: 0; top: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+        .hint { font-size: 0.85em; color: #64748b; margin-top: -5px; margin-bottom: 10px; display: block; }
+
+        /* SMARTPHONE OPTIMIERUNG (RESPONSIVE) */
+        @media screen and (max-width: 600px) {
+            body { padding: 5px; }
+            .container { padding: 12px; }
+            h1 { font-size: 1.3em; }
+            .header-grid { grid-template-columns: 1fr; gap: 8px; }
+            .btn-row { flex-direction: column; }
+            
+            /* Tabellen auf Smartphones in Karten umwandeln */
+            table, thead, tbody, th, td, tr { display: block; }
+            thead { display: none; } /* Versteckt den Tabellenkopf auf dem Handy */
+            
+            tr { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+            tr.summe-zeile { background: #f1f5f9; border: 1px solid #cbd5e1; }
+            
+            td { border: none; padding: 6px 0; display: flex; justify-content: space-between; align-items: center; text-align: left; width: 100% !important; }
+            
+            /* Label-Erzeugung für die Handy-Kartenansicht */
+            td::before { content: attr(data-label); font-weight: bold; color: #475569; font-size: 0.9em; margin-right: 10px; }
+            td input { max-width: 140px; }
+            
+            .num-col { text-align: right; }
+            tr.summe-zeile td::before { color: #1e3a8a; }
+        }
+
+        /* DIN A4 DRUCK-OPTIMIERUNG */
+        @media print { 
+            @page { size: A4; margin: 15mm; }
+            body { background: white; padding: 0; margin: 0; } 
+            .container { box-shadow: none; padding: 0; max-width: 100%; width: 100%; } 
+            .btn-block, .hint { display: none !important; } 
+            h1 { font-size: 1.5em; margin-bottom: 15px; }
+            h2 { font-size: 1.1em; margin-top: 15px; margin-bottom: 5px; }
+            th, td { padding: 6px 8px; font-size: 0.9em; display: table-cell !important; }
+            thead { display: table-header-group !important; }
+            tr { display: table-row !important; background: transparent !important; border: none !important; padding: 0 !important; margin: 0 !important; }
+            td::before { display: none !important; }
+            input { border: none !important; background: transparent !important; padding: 0 !important; text-align: right; font-size: 0.9em; width: auto !important; }
+            input[type="text"], input[type="date"] { text-align: left; font-weight: bold; font-size: 1em; }
+            .header-grid { grid-template-columns: 1fr 1fr !important; }
+            .wechselgeld-box { background: #fef08a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .result-box { margin-top: 15px; padding: 12px; background: #f8fafc !important; border-left: 4px solid #3b82f6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .profit-row { font-size: 1.2em; }
+            #anzahl-personen { text-align: left; width: 30px; font-weight: bold; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Fest- & Kassenabrechnung</h1>
+
+    <div class="header-grid">
+        <div class="header-item">
+            <label for="abrechnung-datum">Datum / Tag:</label>
+            <input type="date" id="abrechnung-datum" onchange="automatischerName()">
+        </div>
+        <div class="header-item">
+            <label for="abrechnung-name">Bezeichnung:</label>
+            <input type="text" id="abrechnung-name" placeholder="z.B. Volksfest Freitag">
+        </div>
+    </div>
+
+    <div class="wechselgeld-box" style="-webkit-print-color-adjust: exact; print-color-adjust: exact;">
+        <span>Wechselgeld (Kassenstart):</span>
+        <div class="wechselgeld-input-wrap">
+            <input type="number" id="wechselgeld" value="200.00" step="0.01" oninput="berechneAlles()">
+            <span>€</span>
+        </div>
+    </div>
+
+    <h2>1. Vorhandene Zeichen & Marken</h2>
+    <span class="hint">Preise (€) anpassen, dann gezählte Anzahl eintragen.</span>
+    <table>
+        <thead>
+            <tr>
+                <th>Bezeichnung</th>
+                <th class="num-col">Preis (€)</th>
+                <th class="num-col">Anzahl (Stück)</th>
+                <th class="num-col">Wert (€)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td data-label="Ware:">Bierzeichen (silber)</td>
+                <td data-label="Preis (€):" class="num-col"><input type="number" id="preis-bier" value="9.90" step="0.01" oninput="berechneAlles()"></td>
+                <td data-label="Anzahl (Stk):" class="num-col"><input type="number" id="anz-bier" placeholder="" min="0" oninput="berechneAlles()"></td>
+                <td data-label="Wert (€):" class="num-col" id="wert-bier">0,00 €</td>
+            </tr>
+            <tr>
+                <td data-label="Ware:">Apfelschorle (rot)</td>
+                <td data-label="Preis (€):" class="num-col"><input type="number" id="preis-schorle" value="4.30" step="0.01" oninput="berechneAlles()"></td>
+                <td data-label="Anzahl (Stk):" class="num-col"><input type="number" id="anz-schorle" placeholder="" min="0" oninput="berechneAlles()"></td>
+                <td data-label="Wert (€):" class="num-col" id="wert-schorle">0,00 €</td>
+            </tr>
+            <tr>
+                <td data-label="Ware:">Wasser</td>
+                <td data-label="Preis (€):" class="num-col"><input type="number" id="preis-wasser" value="3.30" step="0.01" oninput="berechneAlles()"></td>
+                <td data-label="Anzahl (Stk):" class="num-col"><input type="number" id="anz-wasser" placeholder="" min="0" oninput="berechneAlles()"></td>
+                <td data-label="Wert (€):" class="num-col" id="wert-wasser">0,00 €</td>
+            </tr>
+            <tr>
+                <td data-label="Ware:">Biermarke ohne Bed.</td>
+                <td data-label="Preis (€):" class="num-col"><input type="number" id="preis-ohne" value="9.90" step="0.01" oninput="berechneAlles()"></td>
+                <td data-label="Anzahl (Stk):" class="num-col"><input type="number" id="anz-ohne" placeholder="" min="0" oninput="berechneAlles()"></td>
+                <td data-label="Wert (€):" class="num-col" id="wert-ohne">0,00 €</td>
+            </tr>
+            <tr>
+                <td data-label="Ware:">Biermarke inkl. Bed.</td>
+                <td data-label="Preis (€):" class="num-col"><input type="number" id="preis-inkl" value="10.80" step="0.01" oninput="berechneAlles()"></td>
+                <td data-label="Anzahl (Stk):" class="num-col"><input type="number" id="anz-inkl" placeholder="" min="0" oninput="berechneAlles()"></td>
+                <td data-label="Wert (€):" class="num-col" id="wert-inkl">0,00 €</td>
+            </tr>
+            <tr class="summe-zeile">
+                <td data-label="Gesamtwert Marken:" colspan="3">Zwischensumme Zeichen & Marken:</td>
+                <td data-label="Ergebnis:" class="num-col" id="gesamtwert-zeichen">0,00 €</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>2. Bargeld-Zählung (Direkter Geldbetrag)</h2>
+    <span class="hint">Direkt den gezählten Gesamtwert eintragen (z.B. 500 statt 5 Stück bei den 100ern).</span>
+    <table>
+        <thead>
+            <tr>
+                <th>Scheine / Münzen</th>
+                <th class="num-col">Eingegebener Betrag (€)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td data-label="Geldart:">100 Euro Scheine</td><td data-label="Betrag (€):" class="num-col"><input type="number" id="bar-100" placeholder="" min="0" step="100" oninput="berechneAlles()"></td></tr>
+            <tr><td data-label="Geldart:">50 Euro Scheine</td><td data-label="Betrag (€):" class="num-col"><input type="number" id="bar-50" placeholder="" min="0" step="50" oninput="berechneAlles()"></td></tr>
+            <tr><td data-label="Geldart:">20 Euro Scheine</td><td data-label="Betrag (€):" class="num-col"><input type="number" id="bar-20" placeholder="" min="0" step="20" oninput="berechneAlles()"></td></tr>
+            <tr><td data-label="Geldart:">10 Euro Scheine</td><td data-label="Betrag (€):" class="num-col"><input type="number" id="bar-10" placeholder="" min="0" step="10" oninput="berechneAlles()"></td></tr>
+            <tr><td data-label="Geldart:">5 Euro Scheine</td><td data-label="Betrag (€):" class="num-col"><input type="number" id="bar-5" placeholder="" min="0" step="5" oninput="berechneAlles()"></td></tr>
+            <tr><td data-label="Geldart:">Kleingeld / Hartgeld</td><td data-label="Betrag (€):" class="num-col"><input type="number" id="bar-kleingeld" placeholder="" step="0.01" min="0" oninput="berechneAlles()"></td></tr>
+            <tr class="summe-zeile">
+                <td data-label="Gesamtwert Bargeld:">Zwischensumme Bargeld:</td>
+                <td data-label="Ergebnis:" class="num-col" id="gesamtwert-bargeld">0,00 €</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="result-box">
+        <div class="result-row">
+            <span>Bargeld-Bestand (inkl. Wechselgeld):</span>
+            <span id="res-bar">0,00 €</span>
+        </div>
+        <div class="result-row">
+            <span>+ Gegenwert aller Zeichen & Marken:</span>
+            <span id="res-zeichen">0,00 €</span>
+        </div>
+        <div class="result-row" style="font-weight: bold;">
+            <span>= Gesamter Kassenbestand:</span>
+            <span id="res-gesamt">0,00 €</span>
+        </div>
+        <div class="result-row" style="color: #dc2626;">
+            <span>- Abzüglich Wechselgeld:</span>
+            <span id="res-wechselgeld">-0,00 €</span>
+        </div>
+        <div class="profit-row">
+            <span>🎉 REINGEWINN / TAGESERLÖS:</span>
+            <span id="res-gewinn">0,00 €</span>
+        </div>
+        
+        <div class="split-row">
+            <div class="split-wrap">
+                <span>Aufteilen durch: </span>
+                <input type="number" id="anzahl-personen" value="2" min="1" step="1" oninput="berechneAlles()">
+                <span> Person(en)</span>
+            </div>
+            <div>
+                <span>Anteil: </span>
+                <span id="res-anteil" style="color: #1e3a8a; padding-left: 5px;">0,00 €</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="btn-block">
+        <div class="btn-row">
+            <button class="btn btn-save" onclick="speichereAlsDatei()">Auf PC/Handy speichern (.txt)</button>
+            <div class="btn btn-file">
+                Datei öffnen...
+                <input type="file" id="file-input" accept=".txt" onchange="ladeAusDatei(event)">
+            </div>
+        </div>
+        <button class="btn btn-print" onclick="window.print()">Drucken / Als PDF speichern</button>
+    </div>
+</div>
+
+<script>
+document.getElementById('abrechnung-datum').valueAsDate = new Date();
+
+function automatischerName() {
+    const datumInput = document.getElementById('abrechnung-datum').value;
+    if (datumInput) {
+        const d = new Date(datumInput);
+        const wochentage = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+        document.getElementById('abrechnung-name').value = "Abrechnung_" + wochentage[d.getDay()];
+    }
+}
+automatischerName();
+
+function formatEuro(betrag) {
+    return betrag.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+}
+
+function berechneAlles() {
+    const wechselgeld = parseFloat(document.getElementById('wechselgeld').value) || 0;
+    document.getElementById('res-wechselgeld').innerText = "-" + formatEuro(wechselgeld);
+
+    const pBier = parseFloat(document.getElementById('preis-bier').value) || 0;
+    const pSchorle = parseFloat(document.getElementById('preis-schorle').value) || 0;
+    const pWasser = parseFloat(document.getElementById('preis-wasser').value) || 0;
+    const pOhne = parseFloat(document.getElementById('preis-ohne').value) || 0;
+    const pInkl = parseFloat(document.getElementById('preis-inkl').value) || 0;
+
+    const aBier = parseInt(document.getElementById('anz-bier').value) || 0;
+    const aSchorle = parseInt(document.getElementById('anz-schorle').value) || 0;
+    const aWasser = parseInt(document.getElementById('anz-wasser').value) || 0;
+    const aOhne = parseInt(document.getElementById('anz-ohne').value) || 0;
+    const aInkl = parseInt(document.getElementById('anz-inkl').value) || 0;
+
+    const wBier = aBier * pBier;
+    const wSchorle = aSchorle * pSchorle;
+    const wWasser = aWasser * pWasser;
+    const wOhne = aOhne * pOhne;
+    const wInkl = aInkl * pInkl;
+
+    document.getElementById('wert-bier').innerText = formatEuro(wBier);
+    document.getElementById('wert-schorle').innerText = formatEuro(wSchorle);
+    document.getElementById('wert-wasser').innerText = formatEuro(wWasser);
+    document.getElementById('wert-ohne').innerText = formatEuro(wOhne);
+    document.getElementById('wert-inkl').innerText = formatEuro(wInkl);
+
+    const summeZeichen = wBier + wSchorle + wWasser + wOhne + wInkl;
+    document.getElementById('gesamtwert-zeichen').innerText = formatEuro(summeZeichen);
+    document.getElementById('res-zeichen').innerText = formatEuro(summeZeichen);
+
+    const b100 = parseFloat(document.getElementById('bar-100').value) || 0;
+    const b50 = parseFloat(document.getElementById('bar-50').value) || 0;
+    const b20 = parseFloat(document.getElementById('bar-20').value) || 0;
+    const b10 = parseFloat(document.getElementById('bar-10').value) || 0;
+    const b5 = parseFloat(document.getElementById('bar-5').value) || 0;
+    const bKleingeld = parseFloat(document.getElementById('bar-kleingeld').value) || 0;
+
+    const summeBargeld = b100 + b50 + b20 + b10 + b5 + bKleingeld;
+    document.getElementById('gesamtwert-bargeld').innerText = formatEuro(summeBargeld);
+    document.getElementById('res-bar').innerText = formatEuro(summeBargeld);
+
+    const kassenbestandGesamt = summeBargeld + summeZeichen;
+    const gewinn = kassenbestandGesamt - wechselgeld;
+
+    document.getElementById('res-gesamt').innerText = formatEuro(kassenbestandGesamt);
+    document.getElementById('res-gewinn').innerText = formatEuro(gewinn);
+
+    const personen = parseInt(document.getElementById('anzahl-personen').value) || 1;
+    const anteil = gewinn / (personen < 1 ? 1 : personen);
+    document.getElementById('res-anteil').innerText = formatEuro(anteil);
+}
+
+function speichereAlsDatei() {
+    const datum = document.getElementById('abrechnung-datum').value;
+    let name = document.getElementById('abrechnung-name').value.trim();
+    if (!name) name = "Abrechnung";
+
+    const daten = {
+        datum: datum,
+        name: name,
+        wechselgeld: document.getElementById('wechselgeld').value,
+        anz_bier: document.getElementById('anz-bier').value,
+        anz_schorle: document.getElementById('anz-schorle').value,
+        anz_wasser: document.getElementById('anz-wasser').value,
+        anz_ohne: document.getElementById('anz-ohne').value,
+        anz_inkl: document.getElementById('anz-inkl').value,
+        preis_bier: document.getElementById('preis-bier').value,
+        preis_schorle: document.getElementById('preis-schorle').value,
+        preis_wasser: document.getElementById('preis-wasser').value,
+        preis_ohne: document.getElementById('preis-ohne').value,
+        preis_inkl: document.getElementById('preis-inkl').value,
+        bar_100: document.getElementById('bar-100').value,
+        bar_50: document.getElementById('bar-50').value,
+        bar_20: document.getElementById('bar-20').value,
+        bar_10: document.getElementById('bar-10').value,
+        bar_5: document.getElementById('bar-5').value,
+        bar_kleingeld: document.getElementById('bar-kleingeld').value,
+        anzahl_personen: document.getElementById('anzahl-personen').value
+    };
+
+    const textInhalt = JSON.stringify(daten, null, 2);
+    const blob = new Blob([textInhalt], { type: "text/plain;charset=utf-8" });
+    const link = document.createElement("a");
+    
+    link.download = name + "_" + datum + ".txt";
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    URL.revokeObjectURL(link.href);
+}
+
+function ladeAusDatei(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const daten = JSON.parse(e.target.result);
+            
+            document.getElementById('abrechnung-datum').value = daten.datum || "";
+            document.getElementById('abrechnung-name').value = daten.name || "";
+            document.getElementById('wechselgeld').value = daten.wechselgeld || "0";
+            document.getElementById('anz-bier').value = daten.anz_bier || "";
+            document.getElementById('anz-schorle').value = daten.anz_schorle || "";
+            document.getElementById('anz-wasser').value = daten.anz_wasser || "";
+            document.getElementById('anz-ohne').value = daten.anz_ohne || "";
+            document.getElementById('anz-inkl').value = daten.anz_inkl || "";
+            
+            if(daten.preis_bier) document.getElementById('preis-bier').value = daten.preis_bier;
+            if(daten.preis_schorle) document.getElementById('preis-schorle').value = daten.preis_schorle;
+            if(daten.preis_wasser) document.getElementById('preis-wasser').value = daten.preis_wasser;
+            if(daten.preis_ohne) document.getElementById('preis-ohne').value = daten.preis_ohne;
+            if(daten.preis_inkl) document.getElementById('preis-inkl').value = daten.preis_inkl;
+
+            document.getElementById('bar-100').value = daten.bar_100 || "";
+            document.getElementById('bar-50').value = daten.bar_50 || "";
+            document.getElementById('bar-20').value = daten.bar_20 || "";
+            document.getElementById('bar-10').value = daten.bar_10 || "";
+            document.getElementById('bar-5').value = daten.bar_5 || "";
+            document.getElementById('bar-kleingeld').value = daten.bar_kleingeld || "";
+            document.getElementById('anzahl-personen').value = daten.anzahl_personen || "2";
+
+            berechneAlles();
+            alert("Abrechnung erfolgreich aus Datei geladen!");
+        } catch (err) {
+            alert("Fehler beim Lesen der Datei. Ist es die richtige Abrechnungs-Textdatei?");
+        }
+    };
+    reader.readAsText(file);
+}
+
+berechneAlles();
+</script>
+
+</body>
+</html>
